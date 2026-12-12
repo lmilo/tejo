@@ -33,7 +33,7 @@ export const NOMBRE_CATEGORIA: Record<Categoria, string> = {
 
 export const DETALLE_CATEGORIA: Record<Categoria, string> = {
   cancha: 'Dónde se juega el modo libre',
-  tejo: 'Con qué disco lanzás',
+  tejo: 'Con qué disco lanzas',
   explosion: 'De qué color revienta la mecha',
 }
 

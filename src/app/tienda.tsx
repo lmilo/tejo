@@ -110,7 +110,7 @@ export default function Tienda() {
           <Text style={styles.meta}>
             {meta.falta > 0
               ? `Te faltan ${meta.falta} puntos para ${meta.objeto.nombre}`
-              : `Ya podés llevarte ${meta.objeto.nombre}`}
+              : `Ya puedes llevarte ${meta.objeto.nombre}`}
           </Text>
         ) : (
           <Text style={styles.meta}>Compraste todo. Respeto.</Text>

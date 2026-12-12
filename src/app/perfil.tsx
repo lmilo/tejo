@@ -81,7 +81,7 @@ export default function Perfil() {
 
         <Text style={styles.tituloSeccion}>TUS MEJORES PARTIDAS</Text>
         {progreso.ranking.length === 0 ? (
-          <Text style={styles.vacio}>Todavía no hay ninguna. Andá a jugar.</Text>
+          <Text style={styles.vacio}>Todavía no hay ninguna. Anda a jugar.</Text>
         ) : (
           progreso.ranking.map((p, i) => <Partida key={`${p.dia}-${i}`} puesto={i + 1} partida={p} />)
         )}

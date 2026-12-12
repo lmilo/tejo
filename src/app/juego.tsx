@@ -603,7 +603,7 @@ export default function Juego() {
         </View>
       ) : mostrarInstruccion ? (
         <View style={styles.pie} pointerEvents="none">
-          <Text style={styles.instruccion}>Arrastrá hacia abajo y soltá</Text>
+          <Text style={styles.instruccion}>Arrastra hacia abajo y suelta</Text>
         </View>
       ) : null}
     </View>
