@@ -2,8 +2,9 @@
  * Casos frontera de física, cámara, reglas y generación de canchas. Todo corre sin
  * React ni Skia: si algo se rompe acá, se rompe antes de que exista un pixel.
  *
- *   npm run verificar
+ *   npm test
  */
+import { describe, expect, it } from 'vitest'
 import {
   ARRASTRE_LATERAL_MAX,
   ARRASTRE_MAX,
@@ -11,10 +12,10 @@ import {
   DISTANCIA_MIN,
   RADIO_ANILLO_MECHAS,
   VIENTO_MAX,
-} from '../src/game/constantes.ts'
-import { canchaDelDia, generarCancha, tieneSolucion } from '../src/game/cancha.ts'
-import { proyectar, progresoVisual, sueloEn } from '../src/game/camara.ts'
-import { GEOMETRIA_BASE, bordeCajon, type Geometria } from '../src/game/geometria.ts'
+} from '@/game/constantes'
+import { canchaDelDia, generarCancha, tieneSolucion } from '@/game/cancha'
+import { proyectar, progresoVisual, sueloEn } from '@/game/camara'
+import { GEOMETRIA_BASE, bordeCajon, type Geometria } from '@/game/geometria'
 import {
   arrastreALanzamiento,
   avanzar,
@@ -24,8 +25,8 @@ import {
   estadoInicial,
   golpeaObstaculo,
   simularVuelo,
-} from '../src/game/fisica.ts'
-import { franjasDeOclusion, obstaculosOrdenados } from '../src/game/oclusion.ts'
+} from '@/game/fisica'
+import { franjasDeOclusion, obstaculosOrdenados } from '@/game/oclusion'
 import {
   ESTADISTICAS_VACIAS,
   TOPE_RANKING,
@@ -36,7 +37,7 @@ import {
   sumarRonda,
   ubicarEnRanking,
   type PartidaGuardada,
-} from '../src/game/estadisticas.ts'
+} from '@/game/estadisticas'
 import {
   CATALOGO,
   EQUIPADOS_INICIALES,
@@ -46,26 +47,22 @@ import {
   porCategoria,
   proximaMeta,
   puedeComprar,
-} from '../src/game/tienda.ts'
-import { PROGRESO_INICIAL, cerrarRonda } from '../src/game/progreso.ts'
-import { evaluar, puntajeRonda, resolverMano } from '../src/game/puntaje.ts'
-import { filaDeResultados, textoParaCompartir } from '../src/game/compartir.ts'
-import { ayudaSegunProgreso, cerrarDiario, yaJugoHoy } from '../src/game/progreso.ts'
-import type { Cancha, Lanzamiento, Mecha, Obstaculo } from '../src/game/tipos.ts'
+} from '@/game/tienda'
+import { PROGRESO_INICIAL, cerrarRonda, type Progreso } from '@/game/progreso'
+import { evaluar, puntajeRonda, resolverMano } from '@/game/puntaje'
+import { filaDeResultados, textoParaCompartir } from '@/game/compartir'
+import { ayudaSegunProgreso, cerrarDiario, yaJugoHoy } from '@/game/progreso'
+import type { Cancha, Lanzamiento, Mecha, Obstaculo } from '@/game/tipos'
 
-let pasados = 0
-let fallidos = 0
+type Caso = { nombre: string; condicion: boolean; detalle: string }
+const grupos: { nombre: string; casos: Caso[] }[] = [{ nombre: 'General', casos: [] }]
 
 function ok(nombre: string, condicion: boolean, detalle = '') {
-  if (condicion) pasados++
-  else {
-    fallidos++
-    console.error(`  FALLA  ${nombre}${detalle ? ` — ${detalle}` : ''}`)
-  }
+  grupos[grupos.length - 1].casos.push({ nombre, condicion, detalle })
 }
 
 function grupo(nombre: string) {
-  console.log(`\n${nombre}`)
+  grupos.push({ nombre, casos: [] })
 }
 
 const GEO = GEOMETRIA_BASE
@@ -472,7 +469,7 @@ grupo('Cámara')
 grupo('Progreso y cancha del día')
 
 {
-  const vacio = { rondas: 0, mejorRonda: 0, racha: 0, mejorRacha: 0, diario: null }
+  const vacio: Progreso = { ...PROGRESO_INICIAL }
   const hoy = new Date(2026, 7, 30)
   const ayer = new Date(2026, 7, 29)
   const anteayer = new Date(2026, 7, 28)
@@ -677,9 +674,6 @@ grupo('Texto para compartir')
   const libre = canchaCon({ mechas, numero: 0 })
   ok('en modo libre no inventa número de cancha', !textoParaCompartir(libre, ronda).includes('#'))
 
-  console.log('\n  ── así se ve ──')
-  console.log(texto.split('\n').map((l) => `  │ ${l}`).join('\n'))
-  console.log('  ───────────────')
 }
 
 // --- Encuadre en distintas pantallas ---
@@ -705,5 +699,13 @@ grupo('Encuadre en distintas pantallas')
   }
 }
 
-console.log(`\n${pasados} pasados, ${fallidos} fallidos\n`)
-process.exit(fallidos > 0 ? 1 : 0)
+for (const g of grupos) {
+  if (g.casos.length === 0) continue
+  describe(g.nombre, () => {
+    for (const c of g.casos) {
+      it(c.nombre, () => {
+        expect(c.condicion, c.detalle).toBe(true)
+      })
+    }
+  })
+}

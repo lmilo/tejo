@@ -4,7 +4,7 @@ import { useDerivedValue, type SharedValue } from 'react-native-reanimated'
 import { proyectar } from '@/game/camara'
 import { RADIO_TEJO } from '@/game/constantes'
 import type { Geometria } from '@/game/geometria'
-import { c, type PaletaTejo } from '@/theme/tokens'
+import { type PaletaTejo } from '@/theme/tokens'
 
 /**
  * El tejo y su sombra.
@@ -67,10 +67,6 @@ export function Tejo({
   zMin = -Infinity,
   paleta,
 }: Props) {
-  const enFranja = (zt: number) => {
-    'worklet'
-    return zt > zMin && zt <= zMax
-  }
   const transform = useDerivedValue(() => {
     // La comparación va inline: una flecha declarada en el componente entra en el
     // closure del worklet y cambia en cada render, lo que reinicia el mapper.

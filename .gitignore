@@ -44,3 +44,10 @@ example
 
 # Runbook local de la skill napkin, no compartir
 .claude/napkin.md
+
+# Playwright MCP
+.playwright-mcp/
+
+# APK locales
+apk/
+*.apk

@@ -39,8 +39,12 @@
   },
   "devDependencies": {
     "@types/react": "~19.2.2",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "~57.0.2",
     "tsx": "^4.23.13",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   },
   "scripts": {
     "start": "expo start",
@@ -48,9 +52,11 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "verificar": "tsc --noEmit && tsx --conditions=import scripts/verificar.mts && tsx --conditions=import scripts/orden-worklets.mts",
+    "verificar": "tsc --noEmit && npm run lint && npm test && tsx --conditions=import scripts/orden-worklets.mts",
     "sonidos": "tsx --conditions=import scripts/generar-sonidos.mts",
-    "iconos": "tsx --conditions=import scripts/generar-iconos.mts"
+    "iconos": "tsx --conditions=import scripts/generar-iconos.mts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
   },
   "private": true
 }

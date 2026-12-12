@@ -1,4 +1,4 @@
-import { Circle, DashPathEffect, Group, Path, Skia } from '@shopify/react-native-skia'
+import { DashPathEffect, Group, Path, Skia } from '@shopify/react-native-skia'
 import { useDerivedValue, type SharedValue } from 'react-native-reanimated'
 
 import { proyectar, proyectarCajon } from '@/game/camara'

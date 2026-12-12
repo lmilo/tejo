@@ -10,9 +10,8 @@ import {
 } from '@shopify/react-native-skia'
 import { useMemo } from 'react'
 
-import { compresionPendiente, escalaEn, proyectar, proyectarCajon, sueloEn } from '@/game/camara'
+import { compresionPendiente, escalaEn, proyectarCajon, sueloEn } from '@/game/camara'
 import { ANCHO_LOGICO, RADIO_MECHA, RADIO_TEJO } from '@/game/constantes'
-import { bordeCajon } from '@/game/geometria'
 import type { Cancha, PuntoCajon } from '@/game/tipos'
 import { CANCHAS, PALETAS, c, type Paleta } from '@/theme/tokens'
 
