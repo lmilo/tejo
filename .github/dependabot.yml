@@ -27,7 +27,7 @@ updates:
       - dependency-name: "react-native-web"
         update-types: ["version-update:semver-minor"]
       - dependency-name: "react-native-worklets"
-        update-types: ["version-update:semver-minor"]
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
       - dependency-name: "react"
         update-types: ["version-update:semver-minor", "version-update:semver-patch"]
       - dependency-name: "react-dom"
