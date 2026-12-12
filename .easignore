@@ -1,0 +1,39 @@
+# OJO: si este archivo existe, EAS ignora .gitignore por completo. Todo lo que no
+# esté acá viaja al servidor de build, así que esta lista tiene que incluir lo de
+# .gitignore además de lo propio del build.
+
+# dependencias y artefactos (se reinstalan en el servidor)
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.metro-health-check*
+*.tsbuildinfo
+
+# carpetas nativas: las regenera prebuild
+/ios
+/android
+.kotlin/
+
+# credenciales
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+.env*.local
+
+# logs
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.DS_Store
+
+# propios del proyecto: nada de esto se necesita para compilar
+apk/
+*.apk
+example/
+docs/
+assets/images/icono-prueba-48.png
