@@ -1,98 +1,192 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Archivo_500Medium, Archivo_700Bold, useFonts } from '@expo-google-fonts/archivo'
+import { Canvas, LinearGradient, Rect, vec } from '@shopify/react-native-skia'
+import { router, useFocusEffect } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
+import { useCallback, useState } from 'react'
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { iniciarAudio, liberarAudio, reproducir } from '@/game/audio'
+import { canchaDelDia } from '@/game/cancha'
+import { porcentajeDeAcierto } from '@/game/estadisticas'
+import { leerProgreso, yaJugoHoy, type Progreso } from '@/game/progreso'
+import { NOMBRE_REGLA } from '@/game/puntaje'
+import { NOMBRE_AMBIENTE, PALETAS, c, tipografia } from '@/theme/tokens'
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+/**
+ * Menú. Existe para separar los dos modos, que es lo que hace que la cancha del día
+ * valga algo: si desde la partida se pudiera pedir "otra cancha" indefinidamente, el
+ * reto diario sería una cancha más entre infinitas y nadie volvería mañana.
+ *
+ * - **Cancha del día**: la misma para todos, un intento, se comparte.
+ * - **Modo libre**: práctica sin límite, canchas al azar.
+ */
+export default function Menu() {
+  const [fuentesListas] = useFonts({ Archivo_500Medium, Archivo_700Bold })
+  const { width, height } = useWindowDimensions()
+  const [progreso, setProgreso] = useState<Progreso | null>(null)
+  /**
+   * Generar la cancha cuesta hasta 529 simulaciones de vuelo completas: en el cuerpo
+   * del componente eso corría en cada render, y encima es impura (`new Date()`), que
+   * con el React Compiler activado es justo lo que no hay que poner en el render.
+   * Se calcula una vez y se refresca al volver, que además cubre el cruce de medianoche.
+   */
+  const [hoy, setHoy] = useState(canchaDelDia)
+
+  // Se relee al volver del juego: si acabás de jugar la del día, el menú lo refleja.
+  useFocusEffect(
+    useCallback(() => {
+      iniciarAudio()
+      setHoy(canchaDelDia())
+      leerProgreso().then(setProgreso)
+      return () => liberarAudio()
+    }, []),
+  )
+  const pal = PALETAS[hoy.ambiente]
+  const jugada = progreso ? yaJugoHoy(progreso) : false
+
+  const abrir = useCallback((modo: 'diario' | 'libre') => {
+    reproducir('toque')
+    router.push({ pathname: '/juego', params: { modo } })
+  }, [])
+
+  const ir = useCallback((ruta: '/perfil' | '/tienda') => {
+    reproducir('toque')
+    router.push(ruta)
+  }, [])
+
+  if (!fuentesListas) return <View style={[styles.raiz, { backgroundColor: pal.cieloMedio }]} />
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
-
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
+    <View style={styles.raiz}>
+      <StatusBar style="light" />
+      <Canvas style={StyleSheet.absoluteFill}>
+        <Rect x={0} y={0} width={width} height={height}>
+          <LinearGradient
+            start={vec(0, 0)}
+            end={vec(0, height)}
+            colors={[pal.cieloAlto, pal.cieloMedio, pal.cieloBajo]}
+            positions={[0, 0.5, 1]}
           />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+        </Rect>
+      </Canvas>
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
-  );
+      <View style={styles.contenido}>
+        <View style={styles.encabezado}>
+          <Text style={styles.titulo}>TEJO</Text>
+          <Text style={styles.subtitulo}>Mecha, embocinada y moñona</Text>
+        </View>
+
+        <View style={styles.opciones}>
+          <Pressable
+            style={[styles.tarjeta, jugada && styles.tarjetaJugada]}
+            onPress={() => abrir('diario')}
+          >
+            <Text style={styles.tarjetaEtiqueta}>CANCHA #{hoy.numero}</Text>
+            <Text style={styles.tarjetaTitulo}>Cancha del día</Text>
+            <Text style={styles.tarjetaDetalle}>
+              {NOMBRE_AMBIENTE[hoy.ambiente]} · {hoy.geometria.distancia.toFixed(1).replace('.', ',')} m
+              {hoy.regla !== 'ninguna' ? ` · ${NOMBRE_REGLA[hoy.regla]}` : ''}
+            </Text>
+            {jugada && progreso?.diario ? (
+              <View style={styles.resultadoHoy}>
+                <Text style={styles.resultadoFila}>{progreso.diario.fila}</Text>
+                <Text style={styles.resultadoPuntos}>{progreso.diario.puntaje} puntos</Text>
+              </View>
+            ) : (
+              <Text style={styles.tarjetaLlamado}>
+                {hoy.tejos === 1 ? 'Un tejo, un intento' : `${hoy.tejos} tejos, un intento`}
+                {'  ·  suma puntos'}
+              </Text>
+            )}
+          </Pressable>
+
+          <Pressable style={styles.tarjetaSecundaria} onPress={() => abrir('libre')}>
+            <Text style={styles.tarjetaTitulo}>Modo libre</Text>
+            <Text style={styles.tarjetaDetalle}>Canchas al azar, sin límite · no da puntos</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.secundarias}>
+          <Pressable style={styles.chip} onPress={() => ir('/perfil')}>
+            <Text style={styles.chipTitulo}>Tu juego</Text>
+            <Text style={styles.chipDato}>
+              {progreso ? `${porcentajeDeAcierto(progreso.stats)}% de acierto` : '—'}
+            </Text>
+          </Pressable>
+          <Pressable style={styles.chip} onPress={() => ir('/tienda')}>
+            <Text style={styles.chipTitulo}>Tienda</Text>
+            <Text style={styles.chipDato}>{progreso ? `${progreso.saldo} puntos` : '—'}</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.pie}>
+          {progreso && progreso.racha > 0 ? (
+            <Text style={styles.dato}>
+              RACHA {progreso.racha} {progreso.racha === 1 ? 'DÍA' : 'DÍAS'}
+              {progreso.mejorDiario > 0 ? `  ·  MEJOR ${progreso.mejorDiario}` : ''}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+    </View>
+  )
 }
 
 const styles = StyleSheet.create({
-  container: {
+  raiz: { flex: 1, backgroundColor: c.nocheProfunda },
+  contenido: { flex: 1, paddingHorizontal: 32, paddingTop: 110, paddingBottom: 48 },
+  encabezado: { marginBottom: 48 },
+  titulo: {
+    fontFamily: tipografia.display,
+    fontSize: 68,
+    letterSpacing: 8,
+    color: c.texto,
+    lineHeight: 74,
+  },
+  subtitulo: { fontFamily: tipografia.cuerpo, fontSize: 14, color: c.textoTenue, marginTop: 4 },
+  opciones: { gap: 16 },
+  tarjeta: {
+    borderRadius: 22,
+    paddingVertical: 26,
+    paddingHorizontal: 24,
+    backgroundColor: 'rgba(255,255,255,0.10)',
+    borderWidth: 1.5,
+    borderColor: c.luz,
+  },
+  tarjetaJugada: { borderColor: 'rgba(255,255,255,0.18)' },
+  tarjetaSecundaria: {
+    borderRadius: 22,
+    paddingVertical: 22,
+    paddingHorizontal: 24,
+    backgroundColor: 'rgba(0,0,0,0.28)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.14)',
+  },
+  tarjetaEtiqueta: {
+    fontFamily: tipografia.cuerpo,
+    fontSize: 11,
+    letterSpacing: 2.5,
+    color: c.luz,
+    marginBottom: 6,
+  },
+  tarjetaTitulo: { fontFamily: tipografia.display, fontSize: 26, color: c.texto },
+  tarjetaDetalle: { fontFamily: tipografia.cuerpo, fontSize: 13, color: c.textoTenue, marginTop: 4 },
+  tarjetaLlamado: { fontFamily: tipografia.cuerpo, fontSize: 13, color: c.luz, marginTop: 14 },
+  resultadoHoy: { marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  resultadoFila: { fontSize: 20 },
+  resultadoPuntos: { fontFamily: tipografia.display, fontSize: 18, color: c.texto },
+  secundarias: { flexDirection: 'row', gap: 12, marginTop: 18 },
+  chip: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
+    borderRadius: 18,
+    paddingVertical: 16,
+    paddingHorizontal: 18,
+    backgroundColor: 'rgba(0,0,0,0.28)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.14)',
   },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
-});
+  chipTitulo: { fontFamily: tipografia.display, fontSize: 17, color: c.texto },
+  chipDato: { fontFamily: tipografia.cuerpo, fontSize: 12, color: c.textoTenue, marginTop: 3 },
+  pie: { marginTop: 'auto', gap: 6 },
+  dato: { fontFamily: tipografia.cuerpo, fontSize: 11, letterSpacing: 2, color: c.textoTenue },
+})
