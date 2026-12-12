@@ -1,27 +1,38 @@
 # Tejo
 
-Juego de tejo para Android. Apuntás, calibrás la distancia y soltás: el tejo cae en la
-arcilla y, con suerte, revienta una mecha.
+El tejo es el deporte colombiano de lanzar un disco de metal contra un cajón de arcilla para reventar mechas de pólvora o embocinarlo en el bocín central. Este es un juego para Android que lo lleva al celular: arrastras, sueltas y el tejo cae en la cancha.
 
-Primero de los cuatro juegos planteados en `../juegos/`.
+<p align="center">
+  <img src="docs/partida.gif" alt="Una partida de tres tejos en la cancha del día" width="270">
+</p>
 
-## Estado
+<p align="center">
+  <img src="docs/menu.png" alt="Menú" width="180">
+  <img src="docs/cancha.png" alt="Cancha del día" width="180">
+  <img src="docs/resultado.png" alt="Resultado de la ronda" width="180">
+</p>
 
-Vertical slice jugable: física, control de arrastre, cajón con bocín y mechas, reglas
-completas de puntaje, ronda de tres tejos y la explosión con sus seis capas. Falta
-probarlo en un teléfono real, que es lo que cierra el hito 1 — y lo que va a decir
-cuánto hay que mover de `constantes.ts` y de los parámetros de `Explosion.tsx`.
+<details>
+<summary>English summary</summary>
 
-| Hito | Estado |
-|---|---|
-| 1 · Vertical slice | Construido, **sin probar en dispositivo** |
-| 2 · La sensación | Parcial: haptics y previsualización sí; falta calibrar en mano |
-| 3 · Reglas | Completo y verificado |
-| 4 · Arte | Base puesta: noche, arcilla, bocín, mechas, tejo metálico |
-| 5 · La explosión | Construida, **sin ver en pantalla** |
-| 6 · Cancha del día | El generador existe; falta la pantalla y la persistencia |
-| 7 · Share | Tarjeta PNG + texto de respaldo |
-| 8 · Publicación | Icono, AdMob y privacidad listos; falta ficha y AAB |
+Tejo is Colombia's national sport: you throw a metal disc at a clay box to hit gunpowder fuses ("mechas") or land it in the central ring ("bocín"). This is an Android game built with Expo and Skia. Drag down and release to throw; a round is three discs. There is a **daily court** (same for everyone, one attempt, shareable result) and a **free mode** with random courts. Physics, scoring and court generation are pure TypeScript with 188 Vitest cases; the scene is drawn with Skia, no emojis or bitmap art in the UI. Progress is stored locally; the only network use is ads (Google test IDs are still in place). Status: playable and verified on an Android emulator, not yet tuned on a real phone. MIT licensed.
+
+</details>
+
+## Cómo se juega
+
+- **Cancha del día:** la misma para todos, tres tejos, un intento. Suma puntos que se gastan en la tienda y se comparte como texto.
+- **Modo libre:** canchas al azar, sin límite, no da puntos.
+- Se arrastra hacia abajo para elegir la distancia y se suelta. El viento, los obstáculos y las reglas del día cambian cada cancha.
+- Puntaje: mano, mecha, embocinada y moñona, con la mecha dorada valiendo el triple.
+
+## Stack
+
+- Expo SDK 57, React Native 0.86, React 19 con React Compiler, expo-router
+- `@shopify/react-native-skia` para toda la escena, `react-native-reanimated` para el vuelo y la explosión
+- `expo-audio` con efectos generados por script (`npm run sonidos`)
+- `react-native-google-mobile-ads` (IDs de prueba por ahora)
+- TypeScript, ESLint (`eslint-config-expo`), Vitest, GitHub Actions
 
 ## Correr
 
@@ -29,66 +40,50 @@ Skia no funciona en Expo Go: hace falta un development build.
 
 ```bash
 npm install
-npx eas build --profile development --platform android   # una vez
-npm start                                                 # después, siempre
+npx expo run:android --port 8093     # compila e instala el build (una vez)
+npx expo start --dev-client --port 8093
 ```
 
-## Comandos
+Con el emulador, ejecuta `adb root` **antes** de `expo run:android`, no durante. Si el APK sale solo `arm64-v8a`, compila con `-PreactNativeArchitectures=x86_64`. Hace falta JDK 17 y el SDK de Android.
+
+## Calidad
 
 ```bash
-npm run verificar   # 119 casos frontera + chequeo de orden de worklets
-npm run sonidos     # regenera los efectos de sonido
-npm run iconos      # regenera los iconos de la app
+npm run typecheck   # tsc --noEmit
+npm run lint
+npm test            # 188 casos de física, cámara, puntaje, cancha, progreso y share
+npm run verificar   # todo lo anterior + orden de worklets
 ```
 
-## Verificar
-
-```bash
-npm run verificar
-```
-
-119 casos frontera de física, cámara, reglas, cancha, oclusión, progreso y share. Corren en Node sin React
-ni Skia: si algo se rompe ahí, se rompe antes de que exista un pixel.
+La lógica vive en `src/game/` sin React ni Skia, por eso se prueba en Node: si algo se rompe ahí, se rompe antes de que exista un píxel.
 
 ## Cómo está armado
 
 ```
-src/game/     Lógica pura, sin React ni Skia. Es lo que se verifica.
-  constantes  Todo lo que se ajusta para que el juego se sienta bien
-  fisica      Parábola, viento, colisión con la pendiente del cajón
-  camara      Proyección 2.5D artística (no es una cámara física)
-  cancha      Generación por semilla — la del día sale de la fecha
-  puntaje     Reglas reales del tejo
-src/render/   Componentes Skia. Solo dibujan.
-  Escenario   Noche, cancha, cajón, bocín, mechas — estático, se arma una vez
-  Tejo        Disco metálico con reflejo que gira
-  Trayectoria Previsualización: simula el mismo vuelo que va a ocurrir
-  Explosion   Flash, anillo, chispas con estela, humo y sacudida
-src/app/      Pantallas (expo-router)
+src/game/     Lógica pura (física, cámara, cancha por semilla, puntaje, progreso, tienda)
+src/render/   Componentes Skia: escenario, tejo, trayectoria, explosión
+src/app/      Pantallas (expo-router): inicio, juego, perfil, tienda
+tests/        Vitest sobre src/game
+scripts/      Generadores de íconos y sonidos, calibración de cámara
 ```
 
-Dos decisiones que explican casi todo el código:
+Tres decisiones que explican casi todo el código:
 
-**El arrastre mapea a distancia, no a fuerza.** El alcance es hipersensible a la
-potencia —un 1% de fuerza son 25 cm a 18 m— así que mapear fuerza daría un control
-imposible de dosificar. Mapeando distancia, el control es lineal.
+- **El arrastre mapea a distancia, no a fuerza.** El alcance es hipersensible a la potencia (un 1 % de fuerza son 25 cm a 18 m); mapeando distancia el control es lineal.
+- **La proyección es artística, no física.** Con perspectiva real, 18 m de cancha harían el tejo gigante y la parábola se iría de pantalla. El mundo se simula en metros reales; `camara.ts` decide dónde se dibuja.
+- **El cajón va a ~1,5× del tamaño real.** Acertarle a un bocín de 11 cm a 18 m es fiel e injugable con el dedo: se escala el objetivo, no se acorta la cancha.
 
-**La proyección es artística, no física.** Con perspectiva real, 18 m de cancha hacen
-que el tejo salga gigante y la parábola se vaya de pantalla. `camara.ts` decide
-directamente dónde queda cada cosa; el mundo se sigue simulando en metros reales.
+## Estado
 
-**El cajón va a ~1.5x del tamaño real.** Acertarle a un bocín de 11 cm a 18 m es fiel y
-es injugable con el dedo. Se escala el objetivo, no se acorta la cancha.
+Honesto:
 
-## Pendiente antes de publicar
+- Verificado en un emulador Android (API 35, x86_64): partida completa de tres tejos, puntaje, persistencia tras cerrar la app y sin crashes en logcat.
+- **No probado en un teléfono real**, así que la sensación del arrastre y los parámetros de `constantes.ts` siguen sin calibrar en mano.
+- **Rendimiento:** en el emulador con build de desarrollo, mediana de 32 ms por fotograma (p95 65 ms). El emulador y el modo debug distorsionan la medida; falta medir con un build de release en un teléfono.
+- No hay botón de pausa; la reanudación desde el segundo plano a mitad de partida no se probó.
+- **AdMob usa IDs de prueba.** Antes de publicar en Play hay que crear la app real, reemplazarlos en `app.json` y `src/game/anuncios.ts`, y declarar el identificador de publicidad (ver `PRIVACIDAD.md`).
+- Sin ficha de tienda ni AAB de producción.
 
-1. **App de AdMob.** Crear la app en AdMob y reemplazar en `app.json` el `androidAppId`
-   de prueba, y en `src/game/anuncios.ts` los dos bloques de `IDS_REALES`. Con los IDs de
-   prueba puestos, en producción no se sirve un solo anuncio.
-2. **Hospedar la política.** `PRIVACIDAD.md` tiene que quedar en una URL pública para
-   poder pegarla en la ficha de Play.
-3. **Ficha de tienda.** Gráfico destacado 1024×500, capturas, descripción corta y larga.
-4. **Cuestionario de contenido y Data Safety.** Declarar el identificador de publicidad,
-   que es lo único que la app comparte.
-5. **AAB de producción** con `eas build --profile production`, que ya lleva
-   `EXPO_PUBLIC_ADS_REALES=1` para activar los anuncios reales.
+## Licencia
+
+MIT. Ver [LICENSE](LICENSE). La política de datos está en [PRIVACIDAD.md](PRIVACIDAD.md).

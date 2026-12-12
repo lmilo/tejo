@@ -12,6 +12,34 @@ import { leerProgreso, yaJugoHoy, type Progreso } from '@/game/progreso'
 import { NOMBRE_REGLA } from '@/game/puntaje'
 import { NOMBRE_AMBIENTE, PALETAS, c, tipografia } from '@/theme/tokens'
 
+const textoPuntos = (n: number) => `${n} ${n === 1 ? 'punto' : 'puntos'}`
+
+/**
+ * `fila` se guarda como texto con los símbolos del share (compartir.ts). En pantalla
+ * no hay emojis: cada símbolo se dibuja como un punto del color de su jugada.
+ */
+const COLOR_SIMBOLO: Record<string, string> = {
+  '🟠': '#E8863A',
+  '🟡': '#F2C14E',
+  '🔴': '#D9503F',
+  '🟤': '#8A5A3C',
+  '⚪': '#E6E1D8',
+  '⬛': '#3A3F47',
+}
+
+function FilaResultados({ fila }: { fila: string }) {
+  return (
+    <View style={styles.resultadoFila}>
+      {Array.from(fila.replace(/\s/g, '')).map((simbolo, i) => (
+        <View
+          key={i}
+          style={[styles.resultadoPunto, { backgroundColor: COLOR_SIMBOLO[simbolo] ?? '#3A3F47' }]}
+        />
+      ))}
+    </View>
+  )
+}
+
 /**
  * Menú. Existe para separar los dos modos, que es lo que hace que la cancha del día
  * valga algo: si desde la partida se pudiera pedir "otra cancha" indefinidamente, el
@@ -89,8 +117,8 @@ export default function Menu() {
             </Text>
             {jugada && progreso?.diario ? (
               <View style={styles.resultadoHoy}>
-                <Text style={styles.resultadoFila}>{progreso.diario.fila}</Text>
-                <Text style={styles.resultadoPuntos}>{progreso.diario.puntaje} puntos</Text>
+                <FilaResultados fila={progreso.diario.fila} />
+                <Text style={styles.resultadoPuntos}>{textoPuntos(progreso.diario.puntaje)}</Text>
               </View>
             ) : (
               <Text style={styles.tarjetaLlamado}>
@@ -115,7 +143,7 @@ export default function Menu() {
           </Pressable>
           <Pressable style={styles.chip} onPress={() => ir('/tienda')}>
             <Text style={styles.chipTitulo}>Tienda</Text>
-            <Text style={styles.chipDato}>{progreso ? `${progreso.saldo} puntos` : '—'}</Text>
+            <Text style={styles.chipDato}>{progreso ? textoPuntos(progreso.saldo) : '—'}</Text>
           </Pressable>
         </View>
 
@@ -173,7 +201,8 @@ const styles = StyleSheet.create({
   tarjetaDetalle: { fontFamily: tipografia.cuerpo, fontSize: 13, color: c.textoTenue, marginTop: 4 },
   tarjetaLlamado: { fontFamily: tipografia.cuerpo, fontSize: 13, color: c.luz, marginTop: 14 },
   resultadoHoy: { marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  resultadoFila: { fontSize: 20 },
+  resultadoFila: { flexDirection: 'row', gap: 8 },
+  resultadoPunto: { width: 22, height: 22, borderRadius: 11 },
   resultadoPuntos: { fontFamily: tipografia.display, fontSize: 18, color: c.texto },
   secundarias: { flexDirection: 'row', gap: 12, marginTop: 18 },
   chip: {
